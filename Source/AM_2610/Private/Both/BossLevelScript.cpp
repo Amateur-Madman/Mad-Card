@@ -16,6 +16,7 @@
 #include "LevelSequencePlayer.h"
 #include "LevelSequenceActor.h"
 #include "Components/StaticMeshComponent.h"
+#include "Actors/Spawner.h"
 
 void ABossLevelScript::BeginPlay()
 {
@@ -88,10 +89,7 @@ void ABossLevelScript::OnIncorrectInput()
 
 	if (Remaining <= 2)
 	{
-		if (Remaining == 2)
-		{
-
-		}
+		Player->UpdateSightConfig(FloorAheadOfPlayer - ((FloorAheadOfPlayer / 3) * (3 - Remaining)), PeripheralAngle);
 		Last3WrongInputs();
 	}
 	else
@@ -106,11 +104,14 @@ void ABossLevelScript::OnIncorrectInput()
 
 void ABossLevelScript::Last3WrongInputs()
 {
-	if (WrongSequences.Num() > 0)
+	if(Spawners.Num() > 0)
 	{
-		for (int32 i = 0; i < WrongSequences.Num(); i++)
+		for (int32 i = 0; i < Spawners.Num(); i++)
 		{
-
+			if (Spawners[i])
+			{
+				Spawners[i]->SpawnAgent();
+			}
 		}
 	}
 }
@@ -227,19 +228,19 @@ void ABossLevelScript::FocusBasedOnSequence(ULevelSequence* Sequence)
 	switch (CheckSequenceKind(Sequence))
 	{
 		case SequenceType::LightWrong:
-			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, 100.0f));
+			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, 100.0f), 6.f, true);
 			break;
 		case SequenceType::LightRight:
-			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, 100.0f));
+			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, 100.0f), 6.f, true);
 			break;
 		case SequenceType::BossWrong:
-			Player->BeginViewLock(MadMan);
+			Player->BeginViewLock(MadMan, FVector::ZeroVector, 6.f, true);
 			break;
 		case SequenceType::BossRight:
-			Player->BeginViewLock(MadMan);
+			Player->BeginViewLock(MadMan, FVector::ZeroVector, 6.f, true);
 			break;
 		case SequenceType::WorldWrong:
-			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, -100.0f));
+			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, -100.0f), 6.f, true);
 			break;
 	}
 }

@@ -126,6 +126,9 @@ private:
 	//Character Handling
 	void FocusBasedOnSequence(ULevelSequence* Sequence);
 
+	float FloorAheadOfPlayer = 900.f;
+	float PeripheralAngle = 90.f;
+
 	//Physics Handling
 	FTimerHandle PhysicsTimer;
 

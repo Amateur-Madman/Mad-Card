@@ -15,6 +15,9 @@ public:
 	// Sets default values for this actor's properties
 	ASpawner();
 
+	UFUNCTION()
+	void SpawnAgent();
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -54,9 +57,6 @@ protected:
 	void HandleDeath(float Percent);
 
 private:
-	UFUNCTION()
-	void SpawnAgent();
-
 	FTimerHandle SpawnTimerHandle;
 	int32 AgentsSpawnedSoFar = 0;
 };

@@ -35,7 +35,7 @@ void ASpawner::BeginPlay()
 	}
 
 
-	GetWorldTimerManager().SetTimer(SpawnTimerHandle, this, &ASpawner::SpawnAgent, SpawnInterval, true);
+	//GetWorldTimerManager().SetTimer(SpawnTimerHandle, this, &ASpawner::SpawnAgent, SpawnInterval, true);
 }
 
 void ASpawner::SpawnAgent()

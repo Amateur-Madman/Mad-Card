@@ -51,7 +51,7 @@ void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepR
                     }
 				}
 			}
-			BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			//BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 	}
 }
