@@ -25,6 +25,7 @@ public:
 	class AWrittingBoard* WrittingBoard;
 
 	void LinkToWrittingBoard(class AWrittingBoard* InWrittingBoard) { WrittingBoard = InWrittingBoard; }
+	void EnablePhysics();
 
 protected:
 	virtual void HandlePickup(AActor* OtherActor, const FHitResult& SweepResult) override;

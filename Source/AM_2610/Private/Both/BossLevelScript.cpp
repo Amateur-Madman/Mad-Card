@@ -15,6 +15,7 @@
 #include "LevelSequence.h"
 #include "LevelSequencePlayer.h"
 #include "LevelSequenceActor.h"
+#include "Components/StaticMeshComponent.h"
 
 void ABossLevelScript::BeginPlay()
 {
@@ -160,6 +161,12 @@ void ABossLevelScript::PresentHangman()
 {
 	MadMan->SetFoucsForRotation(WrittingBoard);
 	PlayNextSequence(PresentHangmanSequence, true);
+
+	TRange<FFrameNumber> PlaybackRange = PresentHangmanSequence->GetMovieScene()->GetPlaybackRange();
+	FFrameRate TickResolution = PresentHangmanSequence->GetMovieScene()->GetTickResolution();
+	float LengthInSeconds = TickResolution.AsSeconds(PlaybackRange.Size<FFrameNumber>());
+
+	GetWorld()->GetTimerManager().SetTimer(PhysicsTimer, this, &ABossLevelScript::EnablePhysicsOn, LengthInSeconds, false);
 }
 
 void ABossLevelScript::EndSequenceNow()
@@ -235,4 +242,9 @@ void ABossLevelScript::FocusBasedOnSequence(ULevelSequence* Sequence)
 			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, -100.0f));
 			break;
 	}
+}
+
+void ABossLevelScript::EnablePhysicsOn()
+{
+	ChairForHangman->EnablePhysics();
 }

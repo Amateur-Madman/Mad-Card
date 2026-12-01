@@ -125,4 +125,10 @@ private:
 
 	//Character Handling
 	void FocusBasedOnSequence(ULevelSequence* Sequence);
+
+	//Physics Handling
+	FTimerHandle PhysicsTimer;
+
+	UFUNCTION()
+	void EnablePhysicsOn();
 };

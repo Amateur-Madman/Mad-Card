@@ -10,6 +10,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BehaviorTree/BlackboardData.h"
 #include "Actors/HangManController.h"
+#include "Audio/BaseAgentAudioComponent.h"
 
 AHangMan_Agent::AHangMan_Agent()
 {
@@ -121,13 +122,14 @@ void AHangMan_Agent::OnPlayerNearOverlapBegin(UPrimitiveComponent* OverlappedCom
 {
 	int32 RandIndex = FMath::RandRange(1, 5);
 	float Wait = RandIndex;
-
+	PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetWorld()->GetTimerManager().SetTimer(GiggleTimer, this, &AHangMan_Agent::PlayGiggleSound, Wait, false);
 }
 
 void AHangMan_Agent::PlayGiggleSound()
 {
-
+	BaseAudioComponent->PlaySpecialSound();
+	PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
 //Normal gravity to get off of ceiling

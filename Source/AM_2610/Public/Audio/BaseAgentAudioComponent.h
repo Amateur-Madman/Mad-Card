@@ -22,6 +22,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio|Movement")
 	void PlayFootstep();
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio|UniqueToAgent")
+	USoundWave* SpecialSoundWave;
+
+	UFUNCTION(BlueprintCallable, Category = "Audio|UniqueToAgent")
+	void PlaySpecialSound();
+
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
