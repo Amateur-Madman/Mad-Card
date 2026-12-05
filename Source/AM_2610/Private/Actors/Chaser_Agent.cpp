@@ -7,7 +7,7 @@
 #include "Actors/BasePlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Both/ChaseAnimation.h"
-
+#include "Audio/BaseAgentAudioComponent.h"
 
 AChaser_Agent::AChaser_Agent()
 {
@@ -33,7 +33,7 @@ void AChaser_Agent::PlayerRoomStateChanged_Implementation(AActor* Player, bool b
 		MoveComp->MaxWalkSpeed = InitialSpeed + SpeedIncrement;
 	}
 
-	if (MoveComp->MaxWalkSpeed >= 550.0f)
+	if (MoveComp->MaxWalkSpeed >= 550.0f && !Roared)
 	{
 		Roared = true;
 		InitialSpeed = MoveComp->MaxWalkSpeed;
@@ -88,5 +88,5 @@ void AChaser_Agent::TrackStar()
 
 void AChaser_Agent::PlayRoarSound()
 {
-
+	BaseAudioComponent->PlaySpecialSound();
 }

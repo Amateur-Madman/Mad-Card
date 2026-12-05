@@ -19,7 +19,6 @@ UBaseAgentAudioComponent::UBaseAgentAudioComponent()
 	// ...
 }
 
-
 // Called when the game starts
 void UBaseAgentAudioComponent::BeginPlay()
 {
@@ -79,6 +78,21 @@ void UBaseAgentAudioComponent::PlayFootstep()
         {
             AudioDevice->PlaySoundAtLocation(
                 GeneratedFootstepCue, World, 1.0f, 1.0f, 0.0f,
+                GetOwner()->GetActorLocation(), FRotator::ZeroRotator
+            );
+        }
+    }
+}
+
+void UBaseAgentAudioComponent::PlaySpecialSound()
+{
+    UWorld* World = GetWorld();
+    if (World && SpecialSoundWave && GetOwner())
+    {
+        if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+        {
+            AudioDevice->PlaySoundAtLocation(
+                SpecialSoundWave, World, 1.0f, 1.0f, 0.0f,
                 GetOwner()->GetActorLocation(), FRotator::ZeroRotator
             );
         }

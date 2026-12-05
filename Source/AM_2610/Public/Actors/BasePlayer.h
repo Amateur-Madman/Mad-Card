@@ -46,6 +46,9 @@ protected:
 #pragma endregion
 
 #pragma region Camera and Look Detection
+public:
+	void UpdateSightConfig(float NewSightRadius, float NewHalfSightAngle);
+
 protected:
 	UPROPERTY(VisibleAnywhere, Category = Character)
 	class UCameraComponent* Camera;
@@ -256,7 +259,7 @@ public:
 	// Smoothly turns the player's view toward Target (+ TargetOffset) and ignores look input
 	// until EndViewLock(). Rotates the controller, so the camera stays private.
 	UFUNCTION(BlueprintCallable, Category = "Grapple")
-	void BeginViewLock(AActor* Target, FVector TargetOffset = FVector::ZeroVector, float InterpSpeed = 6.f);
+	void BeginViewLock(AActor* Target, FVector TargetOffset = FVector::ZeroVector, float InterpSpeed = 6.f, bool CanLook = false);
 
 	UFUNCTION(BlueprintCallable, Category = "Grapple")
 	void EndViewLock();

@@ -131,7 +131,7 @@ void ABasePlayer::OnPlayerSpottedActor(AActor* Actor, FAIStimulus Stimulus)
 	if (PlayerAudio && Stimulus.WasSuccessfullySensed()) { PlayerAudio->PlayEnemySpotted(); }
 }
 
-void ABasePlayer::BeginViewLock(AActor* Target, FVector TargetOffset, float InterpSpeed)
+void ABasePlayer::BeginViewLock(AActor* Target, FVector TargetOffset, float InterpSpeed, bool CanLook)
 {
 	if (bIsDead || !IsValid(Target))
 	{
@@ -147,7 +147,10 @@ void ABasePlayer::BeginViewLock(AActor* Target, FVector TargetOffset, float Inte
 		bViewLocked = true;
 		if (ThePlayerController)
 		{
-			ThePlayerController->SetIgnoreLookInput(true);
+			if(!CanLook)
+			{
+				ThePlayerController->SetIgnoreLookInput(true);
+			}
 			ThePlayerController->SetIgnoreMoveInput(true);
 		}
 		SetActorTickEnabled(true);
@@ -289,6 +292,17 @@ void ABasePlayer::BeginPlay()
 		HUDObject->BindCardHand(CardHand); // the carousel listens to the hand itself and draws the starting cards
 	}
 
+}
+void ABasePlayer::UpdateSightConfig(float NewSightRadius, float NewHalfSightAngle)
+{
+	if (SightConfig)
+	{
+		SightConfig->SightRadius = NewSightRadius;
+		SightConfig->LoseSightRadius = NewSightRadius;
+		SightConfig->PeripheralVisionAngleDegrees = NewHalfSightAngle;
+		CameraPerceptionComponent->ConfigureSense(*SightConfig);
+		CameraPerceptionComponent->RequestStimuliListenerUpdate();
+	}
 }
 void ABasePlayer::InputInteract1()
 {

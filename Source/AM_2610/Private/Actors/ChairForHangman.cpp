@@ -22,6 +22,14 @@ AChairForHangman::AChairForHangman()
     }
 }
 
+void AChairForHangman::EnablePhysics()
+{
+    if (BoxCollision)
+    {
+        BoxCollision->SetSimulatePhysics(true);
+    }
+}
+
 void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepResult)
 {
 	if (OtherActor && OtherActor != this)
@@ -43,7 +51,7 @@ void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepR
                     }
 				}
 			}
-			BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			//BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 	}
 }
