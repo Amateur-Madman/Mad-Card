@@ -389,6 +389,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Puzzle")
     bool BeginPuzzle(APawn* Player);
 
+    // Start the survival puzzle on the player's button interaction.
+    bool CanBeginHolePuzzle(APawn* Player) const;
+    bool BeginHolePuzzle(APawn* Player);
+
     UFUNCTION(BlueprintPure, Category = "Puzzle")
     bool CanActivateConsole(APawn* Player) const;
 
