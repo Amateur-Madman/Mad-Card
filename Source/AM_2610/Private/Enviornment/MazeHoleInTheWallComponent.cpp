@@ -316,7 +316,7 @@ bool UMazeHoleInTheWallComponent::PrepareRun(int32 Seed, bool bHard)
     LastDisplaySeconds = INDEX_NONE;
     UpdateTimer();
     SetIndicatorsPowered(false);
-    SetGuidesVisible(false);
+    SetGuidesVisible(true);
     SetPitLightsIntensity(0.0f);
     ExitMesh->SetHiddenInGame(true);
     ExitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
