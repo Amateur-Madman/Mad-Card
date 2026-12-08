@@ -34,6 +34,8 @@ void ABossLevelScript::BeginPlay()
 
 	if (ChairForHangman && WrittingBoard)
 	{
+		RegisterChair(ChairForHangman);
+		RegisterBoard(WrittingBoard);
 		WrittingBoard->OnRight.AddDynamic(this, &ABossLevelScript::OnCorrectInput);	
 		WrittingBoard->OnWrong.AddDynamic(this, &ABossLevelScript::OnIncorrectInput);
 		WrittingBoard->OnCanProcess.AddDynamic(this, &ABossLevelScript::EndSequenceNow);

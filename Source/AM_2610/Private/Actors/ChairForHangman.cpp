@@ -60,14 +60,6 @@ void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepR
 void AChairForHangman::BeginPlay()
 {
 	Super::BeginPlay();
-
-    if (UWorld* World = GetWorld())
-    {
-        if (ABossLevelScript* LevelScript = Cast<ABossLevelScript>(World->GetLevelScriptActor()))
-        {
-            LevelScript->RegisterChair(this);
-        }
-    }
 }
 
 void AChairForHangman::PostPickup()
