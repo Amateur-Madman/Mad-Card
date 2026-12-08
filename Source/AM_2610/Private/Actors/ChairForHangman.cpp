@@ -60,6 +60,14 @@ void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepR
 void AChairForHangman::BeginPlay()
 {
 	Super::BeginPlay();
+
+    if (UWorld* World = GetWorld())
+    {
+        if (ABossLevelScript* LevelScript = Cast<ABossLevelScript>(World->GetLevelScriptActor()))
+        {
+            LevelScript->RegisterChair(this);
+        }
+    }
 }
 
 void AChairForHangman::PostPickup()
@@ -72,10 +80,5 @@ void AChairForHangman::HandlePlayerReady()
     if (CaughtPlayer)
     {
         OnPlayerReady.Broadcast();
-		UE_LOG(LogTemp, Warning, TEXT("AChairForHangman::HandlePlayerReady - Player is ready for Hangman."));
 	}
-    else
-    {
-		UE_LOG(Game, Warning, TEXT("AChairForHangman::HandlePlayerReady Player is null"));
-    }
 }

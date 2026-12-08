@@ -3,7 +3,6 @@
 
 #include "Actors/WrittingBoard.h"
 #include "Both/BossLevelScript.h"
-#include "Actors/ChairForHangman.h"
 #include "Both/SentenceWordUnderlined.h"
 #include "Components/WidgetComponent.h"
 #include "Components/BoxComponent.h"
@@ -44,6 +43,14 @@ void AWrittingBoard::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (UWorld* World = GetWorld())
+	{
+		if (ABossLevelScript* LevelScript = Cast<ABossLevelScript>(World->GetLevelScriptActor()))
+		{
+			LevelScript->RegisterBoard(this);
+		}
+	}
+
 	if (CanvasComponent)
 	{
 		CanvasComponent->SetWidgetClass(SentenceWordUnderlinedClass);
@@ -57,12 +64,6 @@ void AWrittingBoard::BeginPlay()
 				MainTextWidget->SetupAccordingToDiff();
 				MainTextWidget->OnCompleted.AddDynamic(this, &AWrittingBoard::HandleWin);
 				MainTextWidget->OnFailed.AddDynamic(this, &AWrittingBoard::HandleLose);
-
-				if (ChairForHangman)
-				{
-					ChairForHangman->OnPlayerReady.AddDynamic(this, &AWrittingBoard::DeclarePlayerReady);
-					UE_LOG(LogTemp, Warning, TEXT("WrittingBoard is linked to ChairForHangman. Waiting for player readiness."));
-				}
 			}
 		}
 
