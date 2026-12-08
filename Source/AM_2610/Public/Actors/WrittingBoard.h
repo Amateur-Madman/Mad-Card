@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Framework/Application/IInputProcessor.h"
+#include "../AM_2610.h"
 #include "WrittingBoard.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInput);
@@ -88,5 +89,5 @@ private:
 	void HandleLose();
 
 	UFUNCTION()
-	void DeclarePlayerReady() { PlayerReady = true; }
+	void DeclarePlayerReady() { PlayerReady = true; UE_LOG(LogTemp, Warning, TEXT("Player is now ready.")) }
 };

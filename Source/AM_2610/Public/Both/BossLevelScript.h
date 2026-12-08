@@ -128,6 +128,7 @@ private:
 
 	float FloorAheadOfPlayer = 900.f;
 	float PeripheralAngle = 90.f;
+	int32 HangmsnInputsRemaining = 0;
 
 	//Physics Handling
 	FTimerHandle PhysicsTimer;

@@ -10,6 +10,7 @@
 #include "Both/CharacterAnimation.h" 
 #include "GameFramework/GameStateBase.h"
 #include "Components/BoxComponent.h"
+#include "../AM_2610.h"
 
 AChairForHangman::AChairForHangman()
 {
@@ -79,5 +80,10 @@ void AChairForHangman::HandlePlayerReady()
     if (CaughtPlayer)
     {
         OnPlayerReady.Broadcast();
+		UE_LOG(LogTemp, Warning, TEXT("AChairForHangman::HandlePlayerReady - Player is ready for Hangman."));
 	}
+    else
+    {
+		UE_LOG(Game, Warning, TEXT("AChairForHangman::HandlePlayerReady Player is null"));
+    }
 }

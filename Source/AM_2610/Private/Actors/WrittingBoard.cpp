@@ -8,6 +8,7 @@
 #include "Components/WidgetComponent.h"
 #include "Components/BoxComponent.h"
 #include "Actors/BaseGameMode.h"
+#include "../AM_2610.h"
 
 // Sets default values
 AWrittingBoard::AWrittingBoard()
@@ -160,6 +161,9 @@ bool FBoardInputInterceptor::HandleKeyDownEvent(FSlateApplication& SlateApp, con
 			TargetBoard->SendKeyboardInput(Letter);
 			TargetBoard->LockInputForDuration(TargetBoard->InputCooldown);
 		}
+	}else if(!TargetBoard->PlayerReady)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Player is not ready yet. Input will be ignored."));
 	}
 	return false;
 }
