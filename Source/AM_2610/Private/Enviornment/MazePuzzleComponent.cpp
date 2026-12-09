@@ -1,6 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Enviornment/MazePuzzleComponent.h"
+#include "Enviornment/MazeHoleInTheWallComponent.h"
 #include "Actors/BaseGameMode.h"
 #include "Enviornment/MazePipePiece.h"
 #include "Enviornment/MazePipeFitting.h"
@@ -93,6 +94,20 @@ bool UMazePuzzleComponent::PreparePuzzle(AMazeGenerator* Generator, FName Select
         return false;
     }
 
+    // Hole in the Wall uses its own interaction and does not spawn Angels or pressure plates.
+    UMazeHoleInTheWallComponent* HolePuzzle = Room->FindComponentByClass<UMazeHoleInTheWallComponent>();
+    if (IsValid(HolePuzzle))
+    {
+        if (bUsePressureButtons || bUsePipePuzzle)
+        {
+            UE_LOG(LogTemp, Error, TEXT("Hole in the Wall: Disable Use Pressure Buttons and Use Pipe Puzzle."));
+            return false;
+        }
+
+        WeepingAngelCount = 0;
+        bSpawnAllEnemies = false;
+    }
+
     if (bUsePipePuzzle && bUsePressureButtons)
     {
         UE_LOG(LogTemp, Error, TEXT("Pipe puzzle: Disable Use Pressure Buttons on the pipe room component."));
@@ -151,6 +166,11 @@ bool UMazePuzzleComponent::PreparePuzzle(AMazeGenerator* Generator, FName Select
     }
 
     if (bUsePipePuzzle && !GeneratePipeLayouts(Seed))
+    {
+        return false;
+    }
+
+    if (IsValid(HolePuzzle) && !HolePuzzle->PrepareRun(Seed, Generator->ActiveDifficulty == EMazeDifficulty::Hard))
     {
         return false;
     }
@@ -534,6 +554,36 @@ void UMazePuzzleComponent::ArmPuzzle()
     }
 }
 
+bool UMazePuzzleComponent::CanBeginHolePuzzle(APawn* Player) const
+{
+    if (!bArmed || bPuzzleStarted || bPuzzleCompleted || bUsePressureButtons || bUsePipePuzzle
+        || !IsValid(Player) || !Player->IsPlayerControlled() || !GetWorld() || !GetWorld()->IsGameWorld()
+        || !MazeGenerator.IsValid() || MazeGenerator->LoopState != EMazeLoopState::TraversingMaze
+        || !IsValid(GetOwner()) || !IsValid(GetOwner()->FindComponentByClass<UMazeHoleInTheWallComponent>()))
+    {
+        return false;
+    }
+
+    const UBoxComponent* Area = CompletedExitArea.Get();
+    return !Area || (IsRoomAreaEnabled(*Area) && IsPlayerFullyInsideRoomArea(*Area, *Player));
+}
+
+bool UMazePuzzleComponent::BeginHolePuzzle(APawn* Player)
+{
+    if (!CanBeginHolePuzzle(Player))
+    {
+        return false;
+    }
+
+    bPuzzleStarted = true;
+    bPuzzleDoorUnlocked = false;
+    bConsoleRed = false;
+    IMazeInterface::Execute_SetMazeDoorLocked(GetOwner(), PuzzleDoorTag, true);
+    UpdateStatusLights();
+    OnConsoleStateChanged.Broadcast(bConsoleRed);
+    return true;
+}
+
 bool UMazePuzzleComponent::BeginPuzzle(APawn* Player)
 {
     const bool bReturningToPipePuzzle = bUsePipePuzzle && bPuzzleDoorUnlocked && !ArePipeWallsCompleted();
@@ -570,6 +620,12 @@ bool UMazePuzzleComponent::IsStandalonePipeTest() const
 
 bool UMazePuzzleComponent::CanActivateConsole(APawn* Player) const
 {
+    // The Hole in the Wall button starts its own survival sequence.
+    if (IsValid(GetOwner()) && IsValid(GetOwner()->FindComponentByClass<UMazeHoleInTheWallComponent>()))
+    {
+        return false;
+    }
+
     if (bPuzzleCompleted || (bUsePipePuzzle && bPipeTrapTriggered) || !IsValid(Player) || !Player->IsPlayerControlled()
         || !GetWorld() || !GetWorld()->IsGameWorld() || Player->GetWorld() != GetWorld())
     {
@@ -745,6 +801,35 @@ bool UMazePuzzleComponent::CompletePuzzle()
     {
         return false;
     }
+    // Register survival success only once the completion sequence has extended the exit path.
+    if (const UMazeHoleInTheWallComponent* HolePuzzle = IsValid(GetOwner()) ? GetOwner()->FindComponentByClass<UMazeHoleInTheWallComponent>() : nullptr)
+    {
+        if (!bPuzzleStarted || !GetWorld() || !GetWorld()->IsGameWorld()
+            || MazeGenerator->LoopState != EMazeLoopState::TraversingMaze || !HolePuzzle->IsReadyToComplete())
+        {
+            return false;
+        }
+
+        const bool bPreviouslyDoorUnlocked = bPuzzleDoorUnlocked;
+        bPuzzleDoorUnlocked = true;
+        if (!MazeGenerator->RegisterPuzzleCompleted(Cast<AMazeActors>(GetOwner())))
+        {
+            bPuzzleDoorUnlocked = bPreviouslyDoorUnlocked;
+            return false;
+        }
+
+        bPuzzleCompleted = true;
+        bConsoleRed = false;
+        IMazeInterface::Execute_SetMazeDoorLocked(GetOwner(), PuzzleDoorTag, false);
+        UpdateStatusLights();
+        SetComponentTickEnabled(false);
+        QueueCompletedExitCheck();
+        OnConsoleStateChanged.Broadcast(false);
+        OnConsoleActivated.Broadcast();
+        OnPuzzleCompleted.Broadcast();
+        return true;
+    }
+
     if (bUsePipePuzzle)
     {
         if (bUsePressureButtons || !bPuzzleStarted || !GetWorld() || !GetWorld()->IsGameWorld()
@@ -930,6 +1015,13 @@ void UMazePuzzleComponent::ClearCompletedExitArea()
 
 bool UMazePuzzleComponent::ShouldWatchRoomVisit() const
 {
+    // During survival the player can descend beyond the original RoomArea.
+    // Keep the door locked until the new puzzle finishes.
+    if (IsValid(GetOwner()) && IsValid(GetOwner()->FindComponentByClass<UMazeHoleInTheWallComponent>()))
+    {
+        return false;
+    }
+
     return bArmed && !bPuzzleCompleted && !bPipeTrapTriggered && CompletedExitArea.IsValid()
         && MazeGenerator.IsValid() && MazeGenerator->LoopState == EMazeLoopState::TraversingMaze;
 }

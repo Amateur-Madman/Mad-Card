@@ -1,3 +1,1 @@
-MAD_CARD_SEEDS|5|PressurePlates|hard|2|AF79274E
-16|PressurePlates||0|1.517752|A3614C83
-21|PressurePlates|BP_TrapRoom|2|1.599306|3BEEE363
+MAD_CARD_SEEDS|5|PressurePlates|hard|0|00000000
