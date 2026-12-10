@@ -28,6 +28,7 @@ void ABossLevelScript::BeginPlay()
 
 	RightSequences.Append(MadManRightSequences);
 	RightSequences.Append(LightRightSequences);
+
 	WrongSequences.Append(MadManWrongSequences);
 	WrongSequences.Append(LightWrongSequences);
 	WrongSequences.Append(WorldWrongSequences);
@@ -37,6 +38,7 @@ void ABossLevelScript::BeginPlay()
 		WrittingBoard->OnRight.AddDynamic(this, &ABossLevelScript::OnCorrectInput);	
 		WrittingBoard->OnWrong.AddDynamic(this, &ABossLevelScript::OnIncorrectInput);
 		WrittingBoard->OnCanProcess.AddDynamic(this, &ABossLevelScript::EndSequenceNow);
+		WrittingBoard->MainTextWidget->OnFailed.AddDynamic(this, &ABossLevelScript::FreePlayerView);
 	}
 
 	if(MadMan)
@@ -106,6 +108,7 @@ void ABossLevelScript::OnIncorrectInput()
 
 void ABossLevelScript::Last3WrongInputs()
 {
+	PlayNextSequence(Last3Sequence, true, true);
 	if(Spawners.Num() > 0)
 	{
 		for(int32 u = 0; u < HangmsnInputsRemaining; u++)
@@ -120,7 +123,14 @@ void ABossLevelScript::Last3WrongInputs()
 		}
 		if (Lights.Num() > 0 && Lights.IsValidIndex(HangmsnInputsRemaining))
 		{
-			Lights[HangmsnInputsRemaining]->PointLightComponent->SetVisibility(true);
+			if(Lights[HangmsnInputsRemaining]->PointLightComponent)
+			{
+				Lights[HangmsnInputsRemaining]->PointLightComponent->SetVisibility(true);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("PointLightComponent is null for Light at index %d"), HangmsnInputsRemaining);
+			}
 		}
 	}
 }
@@ -214,6 +224,11 @@ SequenceType ABossLevelScript::CheckSequenceKind(ULevelSequence* Sequence)
 		return SequenceType::WorldWrong;
 	}
 
+	if(Sequence == Last3Sequence)
+	{
+		return SequenceType::Final3Inputs;
+	}
+
 	return SequenceType::None_OR_Empty;
 }
 
@@ -251,7 +266,18 @@ void ABossLevelScript::FocusBasedOnSequence(ULevelSequence* Sequence)
 		case SequenceType::WorldWrong:
 			Player->BeginViewLock(WrittingBoard, FVector(0.0f, 0.0f, -100.0f), 6.f, true);
 			break;
+		case SequenceType::Final3Inputs:
+			if(FloorSections.Num() > 0)
+			{
+				Player->BeginViewLock(FloorSections[0], FVector::ZeroVector, 6.f, true);
+			}
+			break;
 	}
+}
+
+void ABossLevelScript::FreePlayerView()
+{
+	Player->EndViewLock();
 }
 
 void ABossLevelScript::EnablePhysicsOn()

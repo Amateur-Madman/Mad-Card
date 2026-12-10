@@ -11,6 +11,7 @@
 #include "BehaviorTree/BlackboardData.h"
 #include "Actors/HangManController.h"
 #include "Audio/BaseAgentAudioComponent.h"
+#include "Engine/DamageEvents.h"
 
 AHangMan_Agent::AHangMan_Agent()
 {
@@ -149,6 +150,7 @@ void AHangMan_Agent::ReleasePlayer()
 	if (CaughtPlayer)
 	{
 		CaughtPlayer->EndViewLock();
+		CaughtPlayer->TakeDamage(33.4f, FDamageEvent(), GetController(), this);
 		CaughtPlayer = nullptr;
 	}
 }

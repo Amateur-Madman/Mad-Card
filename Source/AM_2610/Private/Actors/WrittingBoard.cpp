@@ -97,10 +97,10 @@ void AWrittingBoard::HandleWin()
 
 void AWrittingBoard::HandleLose()
 {
-	if (ABaseGameMode* GameMode = Cast<ABaseGameMode>(GetWorld()->GetAuthGameMode()))
-	{
-		GameMode->TriggerLose();
-	}
+	//if (ABaseGameMode* GameMode = Cast<ABaseGameMode>(GetWorld()->GetAuthGameMode()))
+	//{
+	//	GameMode->TriggerLose();
+	//}
 }
 
 void AWrittingBoard::LockInputForDuration(float Duration)

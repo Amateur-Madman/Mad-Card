@@ -75,6 +75,14 @@ void ASpawner::SpawnAgent()
 
 	// Completes construction/initialization; the AI controller possesses the agent here
 	SpawnedAgent->FinishSpawning(SpawnTransform);
+	USkeletalMeshComponent* MeshComp = SpawnedAgent->GetMesh();
+	UE_LOG(LogTemp, Warning, TEXT("Agent=%s Class=%s Loc=%s Mesh=%s Vis=%d Hidden=%d"),
+		*SpawnedAgent->GetName(),
+		*SpawnedAgent->GetClass()->GetName(),
+		*SpawnedAgent->GetActorLocation().ToString(),
+		MeshComp ? *GetNameSafe(MeshComp->GetSkeletalMeshAsset()) : TEXT("NO_MESH_COMP"),
+		MeshComp ? MeshComp->IsVisible() : -1,
+		SpawnedAgent->IsHidden());
 
 	AgentsSpawnedSoFar++;
 
