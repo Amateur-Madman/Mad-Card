@@ -10,6 +10,7 @@
 #include "Both/CharacterAnimation.h" 
 #include "GameFramework/GameStateBase.h"
 #include "Components/BoxComponent.h"
+#include "../AM_2610.h"
 
 AChairForHangman::AChairForHangman()
 {

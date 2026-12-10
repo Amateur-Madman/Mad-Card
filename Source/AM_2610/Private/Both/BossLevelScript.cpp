@@ -17,6 +17,8 @@
 #include "LevelSequenceActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Actors/Spawner.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
 
 void ABossLevelScript::BeginPlay()
 {
@@ -51,8 +53,8 @@ void ABossLevelScript::TryLinkActors()
 {
 	if (ChairForHangman && WrittingBoard)
 	{
-		WrittingBoard->LinkToChairForHangman(ChairForHangman);
 		ChairForHangman->LinkToWrittingBoard(WrittingBoard);
+		ChairForHangman->OnPlayerReady.AddDynamic(WrittingBoard, &AWrittingBoard::DeclarePlayerReady);
 	}
 }
 
@@ -85,11 +87,11 @@ void ABossLevelScript::OnIncorrectInput()
 	int32 RandIndex = 0;
 	int32 Count = WrittingBoard->MainTextWidget->WrongGuessCount;
 	int32 Limit = WrittingBoard->MainTextWidget->WrongGuessLimit;
-	int32 Remaining = Limit - Count;
+	HangmsnInputsRemaining = Limit - Count;
 
-	if (Remaining <= 2)
+	if (HangmsnInputsRemaining <= 2)
 	{
-		Player->UpdateSightConfig(FloorAheadOfPlayer - ((FloorAheadOfPlayer / 3) * (3 - Remaining)), PeripheralAngle);
+		Player->UpdateSightConfig(FloorAheadOfPlayer - ((FloorAheadOfPlayer / 3) * (3 - HangmsnInputsRemaining)), PeripheralAngle);
 		Last3WrongInputs();
 	}
 	else
@@ -106,12 +108,19 @@ void ABossLevelScript::Last3WrongInputs()
 {
 	if(Spawners.Num() > 0)
 	{
-		for (int32 i = 0; i < Spawners.Num(); i++)
+		for(int32 u = 0; u < HangmsnInputsRemaining; u++)
 		{
-			if (Spawners[i])
+			for (int32 i = 0; i < Spawners.Num(); i++)
 			{
-				Spawners[i]->SpawnAgent();
+				if (Spawners[i])
+				{
+					Spawners[i]->SpawnAgent();
+				}
 			}
+		}
+		if (Lights.Num() > 0 && Lights.IsValidIndex(HangmsnInputsRemaining))
+		{
+			Lights[HangmsnInputsRemaining]->PointLightComponent->SetVisibility(true);
 		}
 	}
 }

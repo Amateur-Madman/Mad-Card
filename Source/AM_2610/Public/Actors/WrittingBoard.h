@@ -56,7 +56,8 @@ public:
 
 	void LockInputForDuration(float Duration);
 
-	void LinkToChairForHangman(class AChairForHangman* InChair) { ChairForHangman = InChair; }
+	UFUNCTION()
+	void DeclarePlayerReady() { PlayerReady = true; }
 
 protected:
 	// Called when the game starts or when spawned
@@ -72,9 +73,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Default)
 	TSubclassOf<UUserWidget> SentenceWordUnderlinedClass;
 
-	UPROPERTY()
-	class AChairForHangman* ChairForHangman;
-
 private:
 	float DrawX = 1920.0f;
 	float DrawY = 1080.0f;
@@ -86,7 +84,4 @@ private:
 
 	UFUNCTION()
 	void HandleLose();
-
-	UFUNCTION()
-	void DeclarePlayerReady() { PlayerReady = true; }
 };
