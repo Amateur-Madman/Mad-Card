@@ -166,7 +166,7 @@ public:
     UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "Maze|Audio", meta = (DisplayName = "Maze Reverb Volume"))
     TObjectPtr<AAudioVolume> MazeReverbVolume = nullptr;
 
-    // One safe player capsule position inside both BP_Start and BP_Start_Next.
+    // One safe player capsule position inside each checkpoint room.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maze|Saving")
     FName PlayerRespawnTag = TEXT("PlayerRespawn");
 
@@ -182,7 +182,11 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maze|Rooms")
     TSubclassOf<AMazeActors> NextStartRoomClass;
 
-    // Component tag on BP_Start_Next.Connection_D.
+    // Destination room attached to the final maze after the other puzzles have been solved.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maze|Rooms")
+    TSubclassOf<AMazeActors> BossTransitionRoomClass;
+
+    // Incoming connection tag on BP_Start_Next and BP_Boss_Transition.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maze|Rooms")
     FName NextRoomEntranceDoorTag = TEXT("Door4");
 
@@ -557,6 +561,18 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Maze|Debug")
     bool RebuildMazeAtChosenDoor();
 
+    // Spawn the boss transition directly while testing in the editor.
+    UFUNCTION(CallInEditor, Category = "Cheats", meta = (DisplayName = "Spawn Boss Transition"))
+    void SpawnBossTransitionCheat();
+
+    // Simulate the first two escapes and generate the final maze while testing.
+    UFUNCTION(CallInEditor, Category = "Cheats", meta = (DisplayName = "Skip To Third Maze"))
+    void SkipToThirdMazeCheat();
+
+    // Permit a test save only after the boss transition has been reached.
+    UPROPERTY(EditAnywhere, Category = "Cheats", meta = (DisplayName = "Allow Cheat Checkpoint Saves"))
+    bool bAllowCheatCheckpointSaves = false;
+
     UFUNCTION(BlueprintPure, Category = "Maze|Doors")
     bool IsDoorUnlocked(AMazeActors* Room, FName DoorTag) const;
 
@@ -564,15 +580,19 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Maze|Doors")
     bool SetDoorUnlocked(AMazeActors* Room, FName DoorTag, bool bUnlocked);
 
-    // Called after the player has fully entered the next start room.
+    // Called after the player has fully entered the next destination room.
     UFUNCTION(BlueprintCallable, Category = "Maze|Loop")
     bool PlayerEnteredNextRoom(AMazeActors* Room, APawn* Player);
+
+    // The boss portal may only travel after the final maze has been escaped.
+    UFUNCTION(BlueprintPure, Category = "Maze|Boss")
+    bool CanEnterBossMap(AMazeActors* Room) const;
 
     // Called when the chosen start door finishes closing behind the player.
     UFUNCTION(BlueprintCallable, Category = "Maze|Loop")
     bool PlayerEnteredMaze(AMazeActors* Room, FName DoorTag, APawn* Player);
 
-    // Save/restore only the current start room. Generating a maze still requires a door choice.
+    // Save/restore the current start room or completed boss transition room.
     bool CaptureStartRoomState(FMazeStartRoomSaveData& Data) const;
     bool RestoreStartRoomState(const FMazeStartRoomSaveData& Data);
     bool CanSaveAtCurrentStartRoom(APawn* Player) const;
@@ -814,6 +834,12 @@ private:
     bool bPuzzlePrepared = false;
     bool bRebuildingPuzzle = false;
 
+    // Keep cheat progress out of checkpoints unless explicitly enabled for a boss test.
+    bool bCheatProgressActive = false;
+    bool bCheatCheckpointSavesEnabled = false;
+
+    bool CanWriteMazeCheckpoint() const;
+
     bool SelectPuzzleRoom(FName DoorTag = NAME_None);
     TArray<FName> GetRemainingPuzzleIds() const;
     UMazePuzzleComponent* GetPuzzleComponent() const;
@@ -964,6 +990,8 @@ private:
     void FinishGeneration(bool bSuccess);
     void CancelGeneration();
     bool SpawnEndRoom();
+    bool ShouldSpawnBossTransitionRoom() const;
+    bool IsBossTransitionRoom(AMazeActors* Room) const;
     bool SpawnNextRoom();
     bool PrepareEnemyTypes();
     bool PrepareEnemyHallways();
