@@ -20,6 +20,9 @@ public:
 	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Movement Events")
 	FOnAttackEnded OnAttackEnded;
 
+	UFUNCTION()
+	void PlayBiteSound();
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	class UCapsuleComponent* DetectionComponent;
@@ -48,6 +51,9 @@ private:
 
 	UFUNCTION()
 	void PlayGiggleSound();
+
+	UFUNCTION()
+	void CanGiggleAgain();
 
 	UFUNCTION()
 	void Fall();

@@ -23,10 +23,16 @@ public:
 	void PlayFootstep();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio|UniqueToAgent")
-	USoundWave* SpecialSoundWave;
+	USoundWave* SpecialSoundWave1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio|UniqueToAgent")
+	USoundWave* SpecialSoundWave2;
 
 	UFUNCTION(BlueprintCallable, Category = "Audio|UniqueToAgent")
-	void PlaySpecialSound();
+	void PlaySpecialSound1();
+
+	UFUNCTION(BlueprintCallable, Category = "Audio|UniqueToAgent")
+	void PlaySpecialSound2();
 
 protected:
 	// Called when the game starts

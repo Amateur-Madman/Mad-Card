@@ -10,7 +10,6 @@
 #include "Both/CharacterAnimation.h" 
 #include "GameFramework/GameStateBase.h"
 #include "Components/BoxComponent.h"
-#include "../AM_2610.h"
 
 AChairForHangman::AChairForHangman()
 {
@@ -20,14 +19,6 @@ AChairForHangman::AChairForHangman()
     if (ChildActorComponent)
     {
         ChildActorComponent->SetupAttachment(GetRootComponent());
-    }
-}
-
-void AChairForHangman::EnablePhysics()
-{
-    if (BoxCollision)
-    {
-        BoxCollision->SetSimulatePhysics(true);
     }
 }
 
@@ -52,7 +43,7 @@ void AChairForHangman::HandlePickup(AActor* OtherActor, const FHitResult& SweepR
                     }
 				}
 			}
-			//BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			BoxCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 	}
 }

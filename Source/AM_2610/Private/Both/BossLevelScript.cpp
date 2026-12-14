@@ -108,7 +108,7 @@ void ABossLevelScript::OnIncorrectInput()
 
 void ABossLevelScript::Last3WrongInputs()
 {
-	PlayNextSequence(Last3Sequence, true, true);
+	PlayNextSequence(Last3Sequence, true);
 	if(Spawners.Num() > 0)
 	{
 		for(int32 u = 0; u < HangmsnInputsRemaining; u++)
@@ -125,7 +125,7 @@ void ABossLevelScript::Last3WrongInputs()
 		{
 			if(Lights[HangmsnInputsRemaining]->PointLightComponent)
 			{
-				Lights[HangmsnInputsRemaining]->PointLightComponent->SetVisibility(true);
+				Lights[HangmsnInputsRemaining]->PointLightComponent->SetIntensity(5.f);
 			}
 			else
 			{
@@ -181,12 +181,6 @@ void ABossLevelScript::PresentHangman()
 {
 	MadMan->SetFoucsForRotation(WrittingBoard);
 	PlayNextSequence(PresentHangmanSequence, true);
-
-	TRange<FFrameNumber> PlaybackRange = PresentHangmanSequence->GetMovieScene()->GetPlaybackRange();
-	FFrameRate TickResolution = PresentHangmanSequence->GetMovieScene()->GetTickResolution();
-	float LengthInSeconds = TickResolution.AsSeconds(PlaybackRange.Size<FFrameNumber>());
-
-	GetWorld()->GetTimerManager().SetTimer(PhysicsTimer, this, &ABossLevelScript::EnablePhysicsOn, LengthInSeconds, false);
 }
 
 void ABossLevelScript::EndSequenceNow()
@@ -278,9 +272,4 @@ void ABossLevelScript::FocusBasedOnSequence(ULevelSequence* Sequence)
 void ABossLevelScript::FreePlayerView()
 {
 	Player->EndViewLock();
-}
-
-void ABossLevelScript::EnablePhysicsOn()
-{
-	ChairForHangman->EnablePhysics();
 }

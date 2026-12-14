@@ -155,9 +155,6 @@ bool FBoardInputInterceptor::HandleKeyDownEvent(FSlateApplication& SlateApp, con
 			TargetBoard->SendKeyboardInput(Letter);
 			TargetBoard->LockInputForDuration(TargetBoard->InputCooldown);
 		}
-	}else if(!TargetBoard->PlayerReady)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Player is not ready yet. Input will be ignored."));
 	}
 	return false;
 }

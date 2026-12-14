@@ -84,15 +84,30 @@ void UBaseAgentAudioComponent::PlayFootstep()
     }
 }
 
-void UBaseAgentAudioComponent::PlaySpecialSound()
+void UBaseAgentAudioComponent::PlaySpecialSound1()
 {
     UWorld* World = GetWorld();
-    if (World && SpecialSoundWave && GetOwner())
+    if (World && SpecialSoundWave1 && GetOwner())
     {
         if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
         {
             AudioDevice->PlaySoundAtLocation(
-                SpecialSoundWave, World, 1.0f, 1.0f, 0.0f,
+                SpecialSoundWave1, World, 1.0f, 1.0f, 0.0f,
+                GetOwner()->GetActorLocation(), FRotator::ZeroRotator
+            );
+        }
+    }
+}
+
+void UBaseAgentAudioComponent::PlaySpecialSound2()
+{
+    UWorld* World = GetWorld();
+    if (World && SpecialSoundWave2 && GetOwner())
+    {
+        if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+        {
+            AudioDevice->PlaySoundAtLocation(
+                SpecialSoundWave2, World, 1.0f, 1.0f, 0.0f,
                 GetOwner()->GetActorLocation(), FRotator::ZeroRotator
             );
         }

@@ -28,6 +28,14 @@ AHangMan_Agent::AHangMan_Agent()
 	}
 }
 
+void AHangMan_Agent::PlayBiteSound()
+{
+	if (BaseAudioComponent)
+	{
+		BaseAudioComponent->PlaySpecialSound2();
+	}
+}
+
 void AHangMan_Agent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -100,6 +108,7 @@ void AHangMan_Agent::OnDetectionOverlapBegin(UPrimitiveComponent* OverlappedComp
 				HangAnim->AnimFall();
 			}
 			DetectionComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 	}
 }
@@ -115,6 +124,7 @@ void AHangMan_Agent::OnProximityOverlapBegin(UPrimitiveComponent* OverlappedComp
 			CaughtPlayer->SetActorLocation(ChildActorComponent->GetComponentLocation());
 			OtherCharacter->BeginViewLock(this, FVector(0.0f, 0.0f, 60.0f));
 			ProximitySphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			CaughtPlayer->TakeDamage(33.4f, FDamageEvent(), GetController(), this);
 		}
 	}
 }
@@ -129,7 +139,12 @@ void AHangMan_Agent::OnPlayerNearOverlapBegin(UPrimitiveComponent* OverlappedCom
 
 void AHangMan_Agent::PlayGiggleSound()
 {
-	BaseAudioComponent->PlaySpecialSound();
+	BaseAudioComponent->PlaySpecialSound1();
+	GetWorld()->GetTimerManager().SetTimer(GiggleTimer, this, &AHangMan_Agent::CanGiggleAgain, 10.0f, false);
+}
+
+void AHangMan_Agent::CanGiggleAgain()
+{
 	PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
@@ -150,7 +165,6 @@ void AHangMan_Agent::ReleasePlayer()
 	if (CaughtPlayer)
 	{
 		CaughtPlayer->EndViewLock();
-		CaughtPlayer->TakeDamage(33.4f, FDamageEvent(), GetController(), this);
 		CaughtPlayer = nullptr;
 	}
 }

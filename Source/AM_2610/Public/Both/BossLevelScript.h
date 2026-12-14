@@ -124,16 +124,10 @@ private:
 	//Character Handling
 	void FocusBasedOnSequence(ULevelSequence* Sequence);
 
-	float FloorAheadOfPlayer = 900.f;
+	float FloorAheadOfPlayer = 4000.f;
 	float PeripheralAngle = 90.f;
 	int32 HangmsnInputsRemaining = 0;
 
 	UFUNCTION()
 	void FreePlayerView();
-
-	//Physics Handling
-	FTimerHandle PhysicsTimer;
-
-	UFUNCTION()
-	void EnablePhysicsOn();
 };
