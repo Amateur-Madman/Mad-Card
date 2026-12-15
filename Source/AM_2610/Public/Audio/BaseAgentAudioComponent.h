@@ -43,4 +43,7 @@ private:
 	TObjectPtr<USoundCue> GeneratedFootstepCue;
 
 	void BuildFootstepSoundCue();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> UniqueAudioComponent;
 };
