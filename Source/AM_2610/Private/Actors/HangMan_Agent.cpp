@@ -124,7 +124,13 @@ void AHangMan_Agent::OnProximityOverlapBegin(UPrimitiveComponent* OverlappedComp
 			CaughtPlayer->SetActorLocation(ChildActorComponent->GetComponentLocation());
 			OtherCharacter->BeginViewLock(this, FVector(0.0f, 0.0f, 60.0f));
 			ProximitySphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			CaughtPlayer->TakeDamage(33.4f, FDamageEvent(), GetController(), this);
+			GetWorld()->GetTimerManager().SetTimer(GiggleTimer,[CaughtPlayer = CaughtPlayer, this]()
+			{
+				if (CaughtPlayer)
+				{
+					CaughtPlayer->TakeDamage(33.4f, FDamageEvent(), GetController(), this);
+				}
+				}, 1.5f, false);
 		}
 	}
 }
