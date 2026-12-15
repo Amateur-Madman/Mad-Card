@@ -16,7 +16,8 @@ enum class SequenceType
 	LightRight,
 	WorldWrong,
 	BossWrong,
-	BossRight
+	BossRight,
+	Final3Inputs
 };
 
 UCLASS()
@@ -56,9 +57,6 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hangman|Sequences|Containers")
 	TArray<class ULevelSequence*> WorldWrongSequences;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hangman|Sequences|Containers")
-	TArray<class ULevelSequence*> SpawnSequences; 
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Default)
 	TArray<class APointLight*> Lights;
@@ -126,13 +124,10 @@ private:
 	//Character Handling
 	void FocusBasedOnSequence(ULevelSequence* Sequence);
 
-	float FloorAheadOfPlayer = 900.f;
+	float FloorAheadOfPlayer = 4000.f;
 	float PeripheralAngle = 90.f;
 	int32 HangmsnInputsRemaining = 0;
 
-	//Physics Handling
-	FTimerHandle PhysicsTimer;
-
 	UFUNCTION()
-	void EnablePhysicsOn();
+	void FreePlayerView();
 };

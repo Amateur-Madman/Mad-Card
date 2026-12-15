@@ -88,5 +88,5 @@ void AChaser_Agent::TrackStar()
 
 void AChaser_Agent::PlayRoarSound()
 {
-	BaseAudioComponent->PlaySpecialSound();
+	BaseAudioComponent->PlaySpecialSound1();
 }

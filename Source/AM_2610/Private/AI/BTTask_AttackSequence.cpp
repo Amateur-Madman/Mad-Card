@@ -36,6 +36,8 @@ EBTNodeResult::Type UBTTask_AttackSequence::ExecuteTask(UBehaviorTreeComponent& 
 		AHangMan_Agent* HangManAgent = Cast<AHangMan_Agent>(ControlledPawn);
 		if (HangManAgent)
 		{
+			FTimerHandle TimerHandle;
+			GetWorld()->GetTimerManager().SetTimer(TimerHandle, HangManAgent, &AHangMan_Agent::PlayBiteSound, 1.5f, false);
 			UHangAnimation* HangAnim = Cast<UHangAnimation>(HangManAgent->GetMesh()->GetAnimInstance());
 			if (HangAnim)
 			{

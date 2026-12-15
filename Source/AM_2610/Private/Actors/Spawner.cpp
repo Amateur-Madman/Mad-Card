@@ -6,6 +6,7 @@
 #include "Utility/HealthComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "../AM_2610.h"
 
 ASpawner::ASpawner()
 {
@@ -53,16 +54,13 @@ void ASpawner::SpawnAgent()
 		return;
 	}
 
-	FTransform SpawnTransform = SpawnPoint ? SpawnPoint->GetComponentTransform() : GetActorTransform();
+	FActorSpawnParameters SpawnParameters;
+	SpawnParameters.Owner = this;
+	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
 
 	// Deferred spawn: the actor is created but NOT yet initialized, so we can set the
 	// team before its AI controller possesses it and perception registers.
-	AAgent* SpawnedAgent = GetWorld()->SpawnActorDeferred<AAgent>(
-		AgentClass,
-		SpawnTransform,
-		nullptr,   // Owner
-		nullptr,   // Instigator
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	APawn* SpawnedAgent = GetWorld()->SpawnActor<APawn>(AgentClass, SpawnPoint->GetComponentLocation(), SpawnPoint->GetComponentRotation(), SpawnParameters);
 
 	if (!SpawnedAgent)
 	{
@@ -74,10 +72,12 @@ void ASpawner::SpawnAgent()
 	//SpawnedAgent->SetGenericTeamId(FGenericTeamId(SpawnedAgentTeam));
 
 	// Completes construction/initialization; the AI controller possesses the agent here
-	SpawnedAgent->FinishSpawning(SpawnTransform);
+	if (!SpawnedAgent->GetController())
+	{
+		SpawnedAgent->SpawnDefaultController();
+	}
 
 	AgentsSpawnedSoFar++;
-
 }
 void ASpawner::HandleDeath(float Percent)
 {

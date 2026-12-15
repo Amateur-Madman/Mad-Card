@@ -93,14 +93,16 @@ void AWrittingBoard::HandleWin()
 	{
 		GameMode->TriggerWin();
 	}
+	PlayerReady = false;
 }
 
 void AWrittingBoard::HandleLose()
 {
-	if (ABaseGameMode* GameMode = Cast<ABaseGameMode>(GetWorld()->GetAuthGameMode()))
-	{
-		GameMode->TriggerLose();
-	}
+	//if (ABaseGameMode* GameMode = Cast<ABaseGameMode>(GetWorld()->GetAuthGameMode()))
+	//{
+	//	GameMode->TriggerLose();
+	//}
+	PlayerReady = false;
 }
 
 void AWrittingBoard::LockInputForDuration(float Duration)
@@ -155,9 +157,6 @@ bool FBoardInputInterceptor::HandleKeyDownEvent(FSlateApplication& SlateApp, con
 			TargetBoard->SendKeyboardInput(Letter);
 			TargetBoard->LockInputForDuration(TargetBoard->InputCooldown);
 		}
-	}else if(!TargetBoard->PlayerReady)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Player is not ready yet. Input will be ignored."));
 	}
 	return false;
 }

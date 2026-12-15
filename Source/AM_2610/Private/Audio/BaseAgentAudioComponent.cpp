@@ -23,6 +23,16 @@ UBaseAgentAudioComponent::UBaseAgentAudioComponent()
 void UBaseAgentAudioComponent::BeginPlay()
 {
 	Super::BeginPlay();
+    if (AActor* Owner = GetOwner())
+    {
+        if (USceneComponent* RootComp = Owner->GetRootComponent())
+        {
+            UniqueAudioComponent = NewObject<UAudioComponent>(Owner);
+            UniqueAudioComponent->bAutoActivate = false;
+            UniqueAudioComponent->SetupAttachment(RootComp);
+            UniqueAudioComponent->RegisterComponent();
+        }
+    }
     BuildFootstepSoundCue();
 }
 
@@ -84,17 +94,20 @@ void UBaseAgentAudioComponent::PlayFootstep()
     }
 }
 
-void UBaseAgentAudioComponent::PlaySpecialSound()
+void UBaseAgentAudioComponent::PlaySpecialSound1()
 {
-    UWorld* World = GetWorld();
-    if (World && SpecialSoundWave && GetOwner())
+    if (SpecialSoundWave1 && UniqueAudioComponent)
     {
-        if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
-        {
-            AudioDevice->PlaySoundAtLocation(
-                SpecialSoundWave, World, 1.0f, 1.0f, 0.0f,
-                GetOwner()->GetActorLocation(), FRotator::ZeroRotator
-            );
-        }
+        UniqueAudioComponent->SetSound(SpecialSoundWave1);
+        UniqueAudioComponent->Play();
+    }
+}
+
+void UBaseAgentAudioComponent::PlaySpecialSound2()
+{
+    if (SpecialSoundWave2 && UniqueAudioComponent)
+    {
+        UniqueAudioComponent->SetSound(SpecialSoundWave2);
+        UniqueAudioComponent->Play();
     }
 }

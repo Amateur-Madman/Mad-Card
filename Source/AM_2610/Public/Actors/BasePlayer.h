@@ -63,6 +63,10 @@ protected:
 
 	UFUNCTION()
 	void OnPlayerSpottedActor(AActor* Actor, FAIStimulus Stimulus);
+
+private:
+	UFUNCTION()
+	void FadeRedForDamage(float duration, float intensity, bool fadeAudio);
 #pragma endregion
 
 #pragma region Input

@@ -131,6 +131,37 @@ void ABasePlayer::OnPlayerSpottedActor(AActor* Actor, FAIStimulus Stimulus)
 	if (PlayerAudio && Stimulus.WasSuccessfullySensed()) { PlayerAudio->PlayEnemySpotted(); }
 }
 
+void ABasePlayer::FadeRedForDamage(float duration, float intensity, bool fadeAudio)
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (APlayerCameraManager* CamManager = PC->PlayerCameraManager)
+		{
+			CamManager->StartCameraFade(
+				0.0f,                       // FromAlpha
+				intensity,                       // ToAlpha
+				duration,                       // Duration
+				FLinearColor::Red,          // Color
+				fadeAudio,                      // bShouldFadeAudio
+				true                        // bHoldWhenFinished
+			);
+
+			FTimerHandle FadeOutTimer;
+			GetWorldTimerManager().SetTimer(FadeOutTimer, [CamManager, intensity, duration, fadeAudio, this]()
+				{
+					if (CamManager)
+					{
+						CamManager->StartCameraFade(intensity, 0.0f, duration, FLinearColor::Red, fadeAudio, false);
+						if (HealthComponent)
+						{
+							HealthComponent->OnHeal.Broadcast(33.4f);
+						}
+					}
+				}, duration, false);
+		}
+	}
+}
+
 void ABasePlayer::BeginViewLock(AActor* Target, FVector TargetOffset, float InterpSpeed, bool CanLook)
 {
 	if (bIsDead || !IsValid(Target))
@@ -443,6 +474,8 @@ void ABasePlayer::HandleHurt(float Percent)
 	{
 		HUDObject->SetHealth(Percent);
 	}
+
+	FadeRedForDamage(5.0f, 0.6f, true);
 }
 
 void ABasePlayer::HandleDeath(float Percent)
