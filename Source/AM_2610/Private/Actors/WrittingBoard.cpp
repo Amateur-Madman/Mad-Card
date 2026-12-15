@@ -93,6 +93,7 @@ void AWrittingBoard::HandleWin()
 	{
 		GameMode->TriggerWin();
 	}
+	PlayerReady = false;
 }
 
 void AWrittingBoard::HandleLose()
@@ -101,6 +102,7 @@ void AWrittingBoard::HandleLose()
 	//{
 	//	GameMode->TriggerLose();
 	//}
+	PlayerReady = false;
 }
 
 void AWrittingBoard::LockInputForDuration(float Duration)
