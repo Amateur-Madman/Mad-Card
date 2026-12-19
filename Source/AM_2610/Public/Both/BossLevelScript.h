@@ -125,7 +125,7 @@ private:
 	void FocusBasedOnSequence(ULevelSequence* Sequence);
 
 	float FloorAheadOfPlayer = 4000.f;
-	float PeripheralAngle = 90.f;
+	float PeripheralAngle = 180.f;
 	int32 HangmsnInputsRemaining = 0;
 
 	UFUNCTION()

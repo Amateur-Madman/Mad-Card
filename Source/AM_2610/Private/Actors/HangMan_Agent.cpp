@@ -137,10 +137,17 @@ void AHangMan_Agent::OnProximityOverlapBegin(UPrimitiveComponent* OverlappedComp
 
 void AHangMan_Agent::OnPlayerNearOverlapBegin(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	int32 RandIndex = FMath::RandRange(1, 5);
-	float Wait = RandIndex;
-	PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GetWorld()->GetTimerManager().SetTimer(GiggleTimer, this, &AHangMan_Agent::PlayGiggleSound, Wait, false);
+
+	if (OtherActor && OtherActor != this)
+	{
+		if (ABasePlayer* OtherCharacter = Cast<ABasePlayer>(OtherActor))
+		{
+			int32 RandIndex = FMath::RandRange(1, 5);
+			float Wait = RandIndex;
+			PlayerNearSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			GetWorld()->GetTimerManager().SetTimer(GiggleTimer, this, &AHangMan_Agent::PlayGiggleSound, Wait, false);
+		}
+	}
 }
 
 void AHangMan_Agent::PlayGiggleSound()
