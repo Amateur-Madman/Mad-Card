@@ -3842,11 +3842,24 @@ bool AMazeGenerator::ValidateRoom(AMazeActors* Room, FName IncomingDoorTag) cons
         return LogFailure(FString::Printf(TEXT("Room class %s does not implement MazeInterface."), *Room->GetClass()->GetPathName()));
     }
 
-    TArray<FName> RequiredDoorTags = DoorTags;
+    // The boss transition only needs its incoming maze connection.
+    const bool bBossTransitionRoom = IsBossTransitionRoom(Room);
+
+    if (bBossTransitionRoom && IncomingDoorTag.IsNone())
+    {
+        return LogFailure(TEXT("The boss transition room requires an incoming door tag."));
+    }
+
+    TArray<FName> RequiredDoorTags;
+
+    if (!bBossTransitionRoom)
+    {
+        RequiredDoorTags = DoorTags;
+    }
 
     if (!IncomingDoorTag.IsNone())
     {
-        // The duplicate has a fourth doorway, separate from the three maze choices.
+        // The incoming doorway is separate from the three maze choices.
         if (DoorTags.Contains(IncomingDoorTag))
         {
             return LogFailure(FString::Printf(TEXT("Incoming door tag %s is also an outgoing DoorTags entry."), *IncomingDoorTag.ToString()));
@@ -4043,9 +4056,12 @@ bool AMazeGenerator::SetDoorUnlocked(AMazeActors* Room, FName DoorTag, bool bUnl
 
     ApplyDoorLocks(CurrentRoom, UnlockedDoorTags);
 
-    if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this))
+    if (CanWriteMazeCheckpoint())
     {
-        SaveSystem->UpdateCheckpoint();
+        if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this))
+        {
+            SaveSystem->UpdateCheckpoint();
+        }
     }
 
     return true;
@@ -4120,7 +4136,7 @@ bool AMazeGenerator::ChooseDoor(AMazeActors* Room, FName DoorTag)
     }
 
     // Store the new assignment before generation so a death/reload retains this door's puzzle.
-    if (!bSeedCollectionRunning && !bRebuildingPuzzle)
+    if (!bSeedCollectionRunning && !bRebuildingPuzzle && CanWriteMazeCheckpoint())
     {
         if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this)) { SaveSystem->UpdateCheckpoint(); }
     }
@@ -4358,9 +4374,12 @@ bool AMazeGenerator::PlayerEnteredNextRoom(AMazeActors* Room, APawn* Player)
     LoopState = bAllPuzzlesEscaped ? EMazeLoopState::Completed : EMazeLoopState::WaitingForDoor;
     ApplyDoorLocks(CurrentRoom, UnlockedDoorTags);
 
-    if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this))
+    if (CanWriteMazeCheckpoint())
     {
-        SaveSystem->UpdateCheckpoint();
+        if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this))
+        {
+            SaveSystem->UpdateCheckpoint();
+        }
     }
 
     if (bAllPuzzlesEscaped)
@@ -4391,12 +4410,362 @@ bool AMazeGenerator::PlayerEnteredMaze(AMazeActors* Room, FName DoorTag, APawn* 
     return true;
 }
 
-// Attach the duplicate start room's Door4 to the end room's tagged exit.
+void AMazeGenerator::SpawnBossTransitionCheat()
+{
+#if WITH_EDITOR
+    UWorld* World = GetWorld();
+
+    // Use the shortcut from a start room, never during an active generation request.
+    if (!World || !World->IsGameWorld() || GenerationStage != EGenerationStage::Idle || LoopState != EMazeLoopState::WaitingForDoor || bSeedCollectionRunning || !IsValid(CurrentRoom))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: Start Play In Editor and click Spawn Boss Transition while waiting in a start room."));
+        return;
+    }
+
+    if (!BossTransitionRoomClass || BossTransitionRoomClass == NextStartRoomClass || NextRoomEntranceDoorTag.IsNone() || DoorTags.Num() != 3 || GetActivePuzzleRooms().Num() != 3)
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze debug: Assign a separate BossTransitionRoomClass, an incoming door tag, three maze doors, and three puzzle rooms."));
+        return;
+    }
+
+    // A save with three completed puzzles must also contain three unique door assignments.
+    TArray<FName> RemainingPuzzleIds;
+
+    for (const auto& PuzzleEntry : GetActivePuzzleRooms())
+    {
+        if (PuzzleEntry.Key.IsNone() || !PuzzleEntry.Value)
+        {
+            UE_LOG(LogTemp, Error, TEXT("Maze debug: Each puzzle needs a valid ID and room class."));
+            return;
+        }
+
+        RemainingPuzzleIds.Add(PuzzleEntry.Key);
+    }
+
+    RemainingPuzzleIds.Sort([](const FName& FirstPuzzleId, const FName& SecondPuzzleId)
+        {
+            return FirstPuzzleId.LexicalLess(SecondPuzzleId);
+        });
+
+    TMap<FName, FName> CheatDoorAssignments;
+    TSet<FName> UniqueDoorTags;
+
+    // Preserve the run's existing valid assignments before filling the unvisited doors.
+    for (const FName& DoorTag : DoorTags)
+    {
+        if (DoorTag.IsNone() || UniqueDoorTags.Contains(DoorTag) || DoorTag == NextRoomEntranceDoorTag)
+        {
+            UE_LOG(LogTemp, Error, TEXT("Maze debug: Assign three unique outgoing door tags."));
+            return;
+        }
+
+        UniqueDoorTags.Add(DoorTag);
+
+        if (const FName* AssignedPuzzleId = DoorPuzzleAssignments.Find(DoorTag))
+        {
+            if (RemainingPuzzleIds.Contains(*AssignedPuzzleId))
+            {
+                CheatDoorAssignments.Add(DoorTag, *AssignedPuzzleId);
+                RemainingPuzzleIds.Remove(*AssignedPuzzleId);
+            }
+        }
+    }
+
+    for (const FName& DoorTag : DoorTags)
+    {
+        if (!CheatDoorAssignments.Contains(DoorTag))
+        {
+            if (RemainingPuzzleIds.IsEmpty())
+            {
+                return;
+            }
+
+            CheatDoorAssignments.Add(DoorTag, RemainingPuzzleIds[0]);
+            RemainingPuzzleIds.RemoveAt(0);
+        }
+    }
+
+    APlayerController* PlayerController = World->GetFirstPlayerController();
+    APawn* Player = IsValid(PlayerController) ? PlayerController->GetPawn() : nullptr;
+
+    if (!IsValid(Player) || !Player->IsPlayerControlled())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: A valid player pawn is required."));
+        return;
+    }
+
+    // Spawn away from the current room so both can exist safely until teleport succeeds.
+    const FVector SpawnLocation = CurrentRoom->GetActorLocation() + FVector(10000.0f, 0.0f, 0.0f);
+
+    FActorSpawnParameters Parameters;
+    Parameters.Owner = this;
+    Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AMazeActors* BossRoom = World->SpawnActor<AMazeActors>(BossTransitionRoomClass, SpawnLocation, CurrentRoom->GetActorRotation(), Parameters);
+
+    if (!IsValid(BossRoom))
+    {
+        return;
+    }
+
+    MakeMovable(BossRoom);
+
+    if (!ValidateRoom(BossRoom, NextRoomEntranceDoorTag))
+    {
+        BossRoom->Destroy();
+        return;
+    }
+
+    TArray<UArrowComponent*> RespawnArrows;
+    BossRoom->GetComponents<UArrowComponent>(RespawnArrows);
+
+    UArrowComponent* RespawnPoint = nullptr;
+
+    for (UArrowComponent* RespawnArrow : RespawnArrows)
+    {
+        if (!IsValid(RespawnArrow) || !RespawnArrow->ComponentHasTag(PlayerRespawnTag))
+        {
+            continue;
+        }
+
+        if (IsValid(RespawnPoint))
+        {
+            UE_LOG(LogTemp, Error, TEXT("Maze debug: Boss transition room has more than one arrow tagged %s."), *PlayerRespawnTag.ToString());
+            BossRoom->Destroy();
+            return;
+        }
+
+        RespawnPoint = RespawnArrow;
+    }
+
+    if (!IsValid(RespawnPoint))
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze debug: Add one safe player respawn arrow tagged %s to BP_Boss_Transition."), *PlayerRespawnTag.ToString());
+        BossRoom->Destroy();
+        return;
+    }
+
+    InitializeRoom(BossRoom);
+
+    const FRotator PlayerRotation(0.0f, RespawnPoint->GetComponentRotation().Yaw, 0.0f);
+
+    if (!Player->TeleportTo(RespawnPoint->GetComponentLocation(), PlayerRotation))
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze debug: Could not teleport the player. Check the boss transition respawn arrow and collision."));
+        BossRoom->Destroy();
+        return;
+    }
+
+    PlayerController->SetControlRotation(PlayerRotation);
+
+    AMazeActors* PreviousRoom = CurrentRoom;
+
+    LoopState = EMazeLoopState::ChangingRooms;
+    CurrentRoom = BossRoom;
+    CurrentRoomEntranceTag = NextRoomEntranceDoorTag;
+
+    ClearGeneratedLayout();
+
+    if (InitialStartRoom == PreviousRoom)
+    {
+        InitialStartRoom = nullptr;
+    }
+
+    if (IsValid(PreviousRoom))
+    {
+        PreviousRoom->Destroy();
+    }
+
+    // Complete progression for the test and retain valid door assignments for loading.
+    bCheatProgressActive = true;
+    bCheatCheckpointSavesEnabled = bAllowCheatCheckpointSaves;
+    DoorPuzzleAssignments = MoveTemp(CheatDoorAssignments);
+    CompletedPuzzleIds.Reset();
+
+    for (const auto& PuzzleEntry : GetActivePuzzleRooms())
+    {
+        CompletedPuzzleIds.Add(PuzzleEntry.Key);
+    }
+
+    RoomsCompleted = CompletedPuzzleIds.Num();
+    ActivePuzzleId = NAME_None;
+    ActivePuzzleRoomClass = nullptr;
+    bCurrentPuzzleCompleted = false;
+    ChosenDoorTag = NAME_None;
+    UnlockedDoorTags.Reset();
+    LoopState = EMazeLoopState::Completed;
+
+    ApplyDoorLocks(CurrentRoom, UnlockedDoorTags);
+
+    // Refresh the in-memory checkpoint so a test save writes this room, not the old start room.
+    if (CanWriteMazeCheckpoint())
+    {
+        if (UMazeSaveSubsystem* SaveSystem = UMazeSaveSubsystem::Get(this))
+        {
+            if (!SaveSystem->UpdateCheckpoint())
+            {
+                UE_LOG(LogTemp, Warning, TEXT("Maze debug: Could not capture the boss test checkpoint. Check the save subsystem and PlayerRespawn arrow."));
+            }
+        }
+    }
+
+    // Do not broadcast the normal completion event for a direct room shortcut.
+    UE_LOG(LogTemp, Display, TEXT("Maze debug: Boss transition ready. Cheat checkpoint saves: %s."), CanWriteMazeCheckpoint() ? TEXT("Enabled") : TEXT("Disabled"));
+
+#endif
+}
+
+void AMazeGenerator::SkipToThirdMazeCheat()
+{
+#if WITH_EDITOR
+    UWorld* World = GetWorld();
+
+    // Use the same room, door and generation flow as a normal run.
+    if (!World || !World->IsGameWorld() || GenerationStage != EGenerationStage::Idle || LoopState != EMazeLoopState::WaitingForDoor || bSeedCollectionRunning || bRebuildingPuzzle || !IsValid(CurrentRoom))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: Start Play In Editor and click Skip To Third Maze while waiting in a start room."));
+        return;
+    }
+
+    if (bCollectSeedsInEditor || bReplaceSeedBankOnCollection)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: Disable seed collection before testing the third maze."));
+        return;
+    }
+
+    if (!ApplyDifficultySettings() || !ValidateRoom(CurrentRoom, CurrentRoomEntranceTag))
+    {
+        return;
+    }
+
+    if (!BossTransitionRoomClass || BossTransitionRoomClass == NextStartRoomClass || NextRoomEntranceDoorTag.IsNone() || DoorTags.Num() != 3 || GetActivePuzzleRooms().Num() != 3 || CompletedPuzzleIds.Num() > 2)
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze debug: Assign three maze doors, three puzzle rooms, and a separate boss transition room."));
+        return;
+    }
+
+    const FName ThirdDoorTag = DoorTags[2];
+
+    if (ThirdDoorTag.IsNone() || ThirdDoorTag == CurrentRoomEntranceTag)
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze debug: The third maze door must have a valid outgoing door tag."));
+        return;
+    }
+
+    // Retain the run's existing assignments and use its normal seeded puzzle selection.
+    const TArray<FName> PreviousCompletedPuzzleIds = CompletedPuzzleIds;
+    const TMap<FName, FName> PreviousDoorPuzzleAssignments = DoorPuzzleAssignments;
+    const FName PreviousActivePuzzleId = ActivePuzzleId;
+    const TSubclassOf<AMazeActors> PreviousActivePuzzleRoomClass = ActivePuzzleRoomClass;
+    const bool bPreviousPuzzleCompleted = bCurrentPuzzleCompleted;
+    const int32 PreviousPuzzleRunSeed = PuzzleRunSeed;
+
+    bool bPrepared = true;
+
+    for (int32 DoorIndex = 0; DoorIndex < 2; ++DoorIndex)
+    {
+        if (!SelectPuzzleRoom(DoorTags[DoorIndex]))
+        {
+            bPrepared = false;
+            break;
+        }
+
+        CompletedPuzzleIds.AddUnique(ActivePuzzleId);
+    }
+
+    const TArray<FName> RemainingPuzzleIds = GetRemainingPuzzleIds();
+    const FName ThirdDoorPuzzleId = DoorPuzzleAssignments.FindRef(ThirdDoorTag);
+
+    // A saved assignment for Door3 must still point to the one unsolved puzzle.
+    if (!bPrepared || CompletedPuzzleIds.Num() != 2 || RemainingPuzzleIds.Num() != 1 || (!ThirdDoorPuzzleId.IsNone() && ThirdDoorPuzzleId != RemainingPuzzleIds[0]))
+    {
+        CompletedPuzzleIds = PreviousCompletedPuzzleIds;
+        DoorPuzzleAssignments = PreviousDoorPuzzleAssignments;
+        ActivePuzzleId = PreviousActivePuzzleId;
+        ActivePuzzleRoomClass = PreviousActivePuzzleRoomClass;
+        bCurrentPuzzleCompleted = bPreviousPuzzleCompleted;
+        PuzzleRunSeed = PreviousPuzzleRunSeed;
+
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: Could not prepare two completed puzzles. Restart PIE and try again from a start room."));
+        return;
+    }
+
+    // The final puzzle must still be solved before an optional test checkpoint is allowed.
+    bCheatProgressActive = true;
+    bCheatCheckpointSavesEnabled = bAllowCheatCheckpointSaves;
+    RoomsCompleted = CompletedPuzzleIds.Num();
+    ActivePuzzleId = NAME_None;
+    ActivePuzzleRoomClass = nullptr;
+    bCurrentPuzzleCompleted = false;
+    ChosenDoorTag = NAME_None;
+
+    UnlockedDoorTags.Reset();
+    UnlockedDoorTags.Add(ThirdDoorTag);
+    ApplyDoorLocks(CurrentRoom, UnlockedDoorTags);
+
+    // Queue the real third maze through the existing door generation logic.
+    ChooseDoor(CurrentRoom, ThirdDoorTag);
+
+    if (LoopState == EMazeLoopState::Generating)
+    {
+        UE_LOG(LogTemp, Display, TEXT("Maze debug: Generating the third maze with puzzle %s. Enter through %s when it is ready."), *RemainingPuzzleIds[0].ToString(), *ThirdDoorTag.ToString());
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Maze debug: %s is unlocked. Check the generation warnings and interact with the door to retry."), *ThirdDoorTag.ToString());
+    }
+#endif
+}
+
+// Choose the boss transition when every puzzle except the active one has been completed.
+bool AMazeGenerator::ShouldSpawnBossTransitionRoom() const
+{
+    const auto& PuzzleRooms = GetActivePuzzleRooms();
+
+    if (PuzzleRooms.IsEmpty() || !PuzzleRooms.Contains(ActivePuzzleId))
+    {
+        return false;
+    }
+
+    for (const auto& PuzzleEntry : PuzzleRooms)
+    {
+        if (PuzzleEntry.Key != ActivePuzzleId && !CompletedPuzzleIds.Contains(PuzzleEntry.Key))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool AMazeGenerator::IsBossTransitionRoom(AMazeActors* Room) const
+{
+    return IsValid(Room) && BossTransitionRoomClass && Room->IsA(BossTransitionRoomClass.Get());
+}
+
+// Only allow boss travel after the player has fully entered the final destination room.
+bool AMazeGenerator::CanEnterBossMap(AMazeActors* Room) const
+{
+    const auto& PuzzleRooms = GetActivePuzzleRooms();
+
+    return LoopState == EMazeLoopState::Completed && Room == CurrentRoom && IsBossTransitionRoom(Room) && !PuzzleRooms.IsEmpty() && CompletedPuzzleIds.Num() == PuzzleRooms.Num();
+}
+
+// Attach the next start room or boss transition room to the end room's tagged exit.
 bool AMazeGenerator::SpawnNextRoom()
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(MazeSpawnNextRoom);
 
-    if (!NextStartRoomClass || !IsValid(SpawnedEndRoom))
+    const bool bSpawnBossTransition = ShouldSpawnBossTransitionRoom();
+    const TSubclassOf<AMazeActors> DestinationRoomClass = bSpawnBossTransition ? BossTransitionRoomClass : NextStartRoomClass;
+
+    if (!DestinationRoomClass)
+    {
+        UE_LOG(LogTemp, Error, TEXT("Maze: Assign %s before generating the destination room."), bSpawnBossTransition ? TEXT("BossTransitionRoomClass") : TEXT("NextStartRoomClass"));
+        return false;
+    }
+
+    if (!IsValid(SpawnedEndRoom))
     {
         return false;
     }
@@ -4415,7 +4784,7 @@ bool AMazeGenerator::SpawnNextRoom()
     Parameters.Owner = this;
     Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    AMazeActors* Candidate = GetWorld()->SpawnActor<AMazeActors>(NextStartRoomClass, TargetPosition, FRotator::ZeroRotator, Parameters);
+    AMazeActors* Candidate = GetWorld()->SpawnActor<AMazeActors>(DestinationRoomClass, TargetPosition, FRotator::ZeroRotator, Parameters);
 
     if (!IsValid(Candidate))
     {
@@ -4426,7 +4795,7 @@ bool AMazeGenerator::SpawnNextRoom()
 
     if (!ValidateRoom(Candidate, NextRoomEntranceDoorTag))
     {
-        UE_LOG(LogTemp, Error, TEXT("Maze: NextStartRoomClass needs MazeInterface, three choice arrows, a separate incoming arrow tagged %s, MazeBounds, and one RoomArrival box."), *NextRoomEntranceDoorTag.ToString());
+        UE_LOG(LogTemp, Error, TEXT("Maze: Destination room %s failed validation. Check MazeInterface, required connection arrows, incoming arrow tagged %s, MazeBounds, and RoomArrival."), *GetNameSafe(DestinationRoomClass.Get()), *NextRoomEntranceDoorTag.ToString());
 
         DiscardMazePiece(Candidate);
         return false;
@@ -4467,10 +4836,25 @@ bool AMazeGenerator::SpawnNextRoom()
     return true;
 }
 
-// Capture only committed progress from a start room before the next maze is chosen.
+// Permit normal checkpoints and optional editor-only checkpoints in the completed boss room.
+bool AMazeGenerator::CanWriteMazeCheckpoint() const
+{
+#if WITH_EDITOR
+    if (bCheatProgressActive)
+    {
+        return bCheatCheckpointSavesEnabled && CanEnterBossMap(CurrentRoom);
+    }
+#endif
+
+    return !bCheatProgressActive;
+}
+
+// Capture committed progress in a start room or the completed boss transition room.
 bool AMazeGenerator::CaptureStartRoomState(FMazeStartRoomSaveData& Data) const
 {
-    if (GenerationStage != EGenerationStage::Idle || LoopState != EMazeLoopState::WaitingForDoor || !IsValid(CurrentRoom))
+    const bool bBossCheckpoint = CanEnterBossMap(CurrentRoom);
+
+    if (!CanWriteMazeCheckpoint() || GenerationStage != EGenerationStage::Idle || !IsValid(CurrentRoom) || (LoopState != EMazeLoopState::WaitingForDoor && !bBossCheckpoint))
     {
         return false;
     }
@@ -4518,7 +4902,9 @@ bool AMazeGenerator::CaptureStartRoomState(FMazeStartRoomSaveData& Data) const
 
 bool AMazeGenerator::CanSaveAtCurrentStartRoom(APawn* Player) const
 {
-    if (!IsValid(CurrentRoom) || !IsValid(Player) || !Player->IsPlayerControlled() || GenerationStage != EGenerationStage::Idle || (LoopState != EMazeLoopState::WaitingForDoor && LoopState != EMazeLoopState::TraversingMaze))
+    const bool bBossCheckpoint = CanEnterBossMap(CurrentRoom);
+
+    if (!CanWriteMazeCheckpoint() || !IsValid(CurrentRoom) || !IsValid(Player) || !Player->IsPlayerControlled() || GenerationStage != EGenerationStage::Idle || (LoopState != EMazeLoopState::WaitingForDoor && LoopState != EMazeLoopState::TraversingMaze && !bBossCheckpoint))
     {
         return false;
     }
@@ -4537,7 +4923,7 @@ bool AMazeGenerator::CanSaveAtCurrentStartRoom(APawn* Player) const
     return false;
 }
 
-// Loading starts with an empty layout. The normal door flow creates the next maze later.
+// Loading restores the checkpoint room without regenerating an old maze.
 bool AMazeGenerator::RestoreStartRoomState(const FMazeStartRoomSaveData& Data)
 {
     if (!ApplyDifficultySettings())
@@ -4546,7 +4932,22 @@ bool AMazeGenerator::RestoreStartRoomState(const FMazeStartRoomSaveData& Data)
     }
     UClass* RoomClass = Data.RoomClass.LoadSynchronous();
 
-    if (!Data.bValid || !GetWorld() || !RoomClass || Data.RoomsCompleted < 0 || Data.RoomTransform.ContainsNaN() || Data.PlayerTransform.ContainsNaN() || Data.UnlockedDoorTags.IsEmpty())
+    if (!Data.bValid || !GetWorld() || !RoomClass || Data.RoomsCompleted < 0 || Data.RoomTransform.ContainsNaN() || Data.PlayerTransform.ContainsNaN())
+    {
+        return false;
+    }
+
+    // A boss checkpoint has no outgoing maze choices and keeps its entrance locked.
+    const bool bBossCheckpoint = BossTransitionRoomClass && RoomClass->IsChildOf(BossTransitionRoomClass.Get());
+
+    if (bBossCheckpoint)
+    {
+        if (!Data.UnlockedDoorTags.IsEmpty() || Data.EntranceDoorTag.IsNone() || Data.EntranceDoorTag != NextRoomEntranceDoorTag)
+        {
+            return false;
+        }
+    }
+    else if (Data.UnlockedDoorTags.IsEmpty())
     {
         return false;
     }
@@ -4573,7 +4974,10 @@ bool AMazeGenerator::RestoreStartRoomState(const FMazeStartRoomSaveData& Data)
             UniquePuzzles.Add(PuzzleId);
         }
 
-        if (UniquePuzzles.Num() != Data.RoomsCompleted || UniquePuzzles.Num() >= 3)
+        // Only the boss transition may be restored after all three puzzles were escaped.
+        const bool bAllPuzzlesCompleted = UniquePuzzles.Num() == GetActivePuzzleRooms().Num();
+
+        if (UniquePuzzles.Num() != Data.RoomsCompleted || bBossCheckpoint != bAllPuzzlesCompleted)
         {
             return false;
         }
@@ -4640,13 +5044,15 @@ bool AMazeGenerator::RestoreStartRoomState(const FMazeStartRoomSaveData& Data)
     CompletedPuzzleIds = Data.CompletedPuzzleIds;
     DoorPuzzleAssignments = Data.DoorPuzzleAssignments;
     RoomsCompleted = Data.RoomsCompleted;
+    bCheatProgressActive = false;
+    bCheatCheckpointSavesEnabled = false;
     LastRouteRoomClass = Data.LastRouteRoomClass.LoadSynchronous();
     ConsecutiveRouteRooms = FMath::Clamp(Data.ConsecutiveRouteRooms, 0, 2);
     ActivePuzzleId = NAME_None;
     ActivePuzzleRoomClass = nullptr;
     bCurrentPuzzleCompleted = false;
     ChosenDoorTag = NAME_None;
-    LoopState = EMazeLoopState::WaitingForDoor;
+    LoopState = bBossCheckpoint ? EMazeLoopState::Completed : EMazeLoopState::WaitingForDoor;
     InitializeRoom(CurrentRoom);
     ApplyDoorLocks(CurrentRoom, UnlockedDoorTags);
     return true;
